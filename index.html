@@ -21,7 +21,7 @@
     #comicImg { max-width: 100%; height: auto; display: block; margin: 0 auto; cursor: pointer; }
     #status { padding: 50px 20px; color: #aaa; font-size: 14px; }
 
-    /* 페이지 표시 태그 (우측 하단) */
+    /* 페이지 표시 태그 (좌측 하단) */
     #pageIndicator {
       position: fixed;
       bottom: 20px;
@@ -34,7 +34,7 @@
       z-index: 99;
     }
 
-    /* 우측 하단 탭 닫기 버튼 */
+    /* 우측 하단 뒤로가기 버튼 */
     .floating-close-btn {
       position: fixed;
       bottom: 20px;
@@ -68,8 +68,9 @@
 
   <div id="pageIndicator" style="display:none;">p000</div>
 
-  <button class="floating-close-btn" onclick="forceCloseTab()">
-    ✕ 탭 닫기
+  <!-- 📌 클릭 시 뒤로가기 2번 실행 -->
+  <button class="floating-close-btn" onclick="goBackTwoPages()">
+    ↩ 뒤로가기 2번
   </button>
 
   <script>
@@ -102,7 +103,6 @@
       const match = fileName.match(/^(.*?)(0*(\d+))(\.[a-zA-Z0-9]+)(\?.*)?$/);
 
       if (!match) {
-        // 숫자가 없는 단일 이미지
         document.getElementById('status').style.display = 'none';
         const img = document.getElementById('comicImg');
         img.src = firstUrl;
@@ -136,7 +136,7 @@
       pageIndicator.innerText = prefix + paddedNum;
       pageIndicator.style.display = 'block';
 
-      window.scrollTo(0, 0); // 페이지 변경 시 맨 위로 스크롤
+      window.scrollTo(0, 0);
     }
 
     function prevPage() {
@@ -151,7 +151,7 @@
       updatePage();
     }
 
-    // 📌 화면 터치 조작: 이미지 오른쪽 터치 = 다음 / 왼쪽 30% 터치 = 이전
+    // 터치 조작 (오른쪽 70%: 다음 페이지 / 왼쪽 30%: 이전 페이지)
     document.getElementById('comicImg').addEventListener('click', function(e) {
       const rect = this.getBoundingClientRect();
       const clickX = e.clientX - rect.left;
@@ -163,72 +163,9 @@
       }
     });
 
-    // 📌 강제 탭 닫기 우회 시도 코드
-    function forceCloseTab() {
-      // 1. 일반적인 닫기 시도
-      window.close();
-      
-      // 2. 주소 우회 후 닫기 재시도 (크롬 우회)
-      window.open('', '_self', '');
-      window.close();
-
-      // 3. 그럼에도 브라우저 차단으로 안 닫히면 뒤로가기
-      setTimeout(function() {
-        if (!window.closed) {
-          history.back();
-        }
-      }, 150);
-    }
-  </script>
-</body>
-</html>
-        img.onerror = function() { this.style.display = 'none'; };
-        img.src = currentImgUrl;
-        container.appendChild(img);
-      }
-    }
-
-    function closeTabOrGoBack() {
-      window.close();
-      setTimeout(function() { history.back(); }, 100);
-    }
-  </script>
-</body>
-</html>
-        const img = document.createElement('img');
-        img.src = firstUrl;
-        img.className = 'comic-img';
-        container.appendChild(img);
-        return;
-      }
-
-      const prefix = match[1];
-      const numStr = match[2];
-      const startNum = parseInt(match[3], 10);
-      const ext = match[4];
-      const padding = numStr.length;
-
-      for (let i = 0; i < 60; i++) {
-        const currentNum = startNum + i;
-        const paddedNum = String(currentNum).padStart(padding, '0');
-        const currentImgUrl = baseUrl + prefix + paddedNum + ext;
-
-        const img = document.createElement('img');
-        img.className = 'comic-img';
-        img.onerror = function() { this.style.display = 'none'; };
-        img.src = currentImgUrl;
-        container.appendChild(img);
-      }
-    }
-
-    // 📌 탭 닫기 / 이전 사이트 복귀 기능
-    function closeTabOrGoBack() {
-      window.close(); // 현재 탭 닫기 시도
-      
-      // 모바일 브라우저 보안 정책으로 window.close()가 막힐 경우 이전 사이트로 뒤로가기
-      setTimeout(function() {
-        history.back();
-      }, 100);
+    // 📌 뒤로가기 2번 연속 실행 함수
+    function goBackTwoPages() {
+      history.go(-2);
     }
   </script>
 </body>
