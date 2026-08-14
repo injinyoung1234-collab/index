@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>연속 이미지 뷰어</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #121212; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+    
+    .controls {
+      width: 100%; max-width: 600px; padding: 15px; display: flex; gap: 8px; background: #1e1e1e; flex-wrap: wrap;
+    }
+    input { flex: 1; min-width: 200px; padding: 10px; border-radius: 4px; border: 1px solid #444; background: #2a2a2a; color: #fff; }
+    
+    .btn-group { display: flex; gap: 6px; }
+    button { padding: 10px 14px; border-radius: 4px; border: none; font-weight: bold; cursor: pointer; color: #fff; }
+    .btn-start { background: #007bff; }
+    .btn-nav { background: #444; }
+    button:active { opacity: 0.8; }
+    
+    .viewer-container {
+      position: relative; margin-top: 10px; max-width: 100%; cursor: pointer; user-select: none;
+    }
+    img { display: block; max-width: 100vw; height: auto; margin: 0 auto; }
+    
+    .page-info {
+      position: fixed; bottom: 20px; right: 20px; background: rgba(0,0,0,0.8); padding: 8px 15px; border-radius: 20px; font-size: 14px; pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="controls">
+    <input type="text" id="urlInput" placeholder="URL 입력 (예: https://site.com/p001.jpg)">
+    <div class="btn-group">
+      <button class="btn-start" onclick="loadImage()">시작</button>
+      <button class="btn-nav" onclick="prevPage()">이전</button>
+      <button class="btn-nav" onclick="nextPage()">다음</button>
+    </div>
+  </div>
+
+  <div class="viewer-container" onclick="handleTouch(event)">
+    <img id="image" src="" alt="URL을 입력한 후 시작 버튼을 누르세요." />
+    <div class="page-info" id="pageInfo">p000</div>
+  </div>
+
+  <script>
+    let currentPrefix = "";
+    let currentNum = 1;
+    let padLength = 3;
+    let currentExt = "";
+
+    const preloadCache = [];
+
+    function parseUrl(url) {
+      const regex = /(.*\/p)(\d+)(\.[a-zA-Z0-9]+.*)?$/;
+      const match = url.match(regex);
+      
+      if (!match) return null;
+
+      return {
+        prefix: match[1],
+        numStr: match[2],
+        ext: match[3] || ".jpg"
+      };
+    }
+
+    function loadImage() {
+      const url = document.getElementById("urlInput").value.trim();
+      const parsed = parseUrl(url);
+
+      if (!parsed) {
+        alert("URL 형식에 '/p001.jpg' 형태의 파일명이 포함되어야 합니다.");
+        return;
+      }
+
+      currentPrefix = parsed.prefix;
+      currentNum = parseInt(parsed.numStr, 10);
+      padLength = parsed.numStr.length;
+      currentExt = parsed.ext;
+
+      updateImage();
+    }
+
+    function updateImage() {
+      const numString = String(currentNum).padStart(padLength, "0");
+      const targetUrl = `${currentPrefix}${numString}${currentExt}`;
+
+      document.getElementById("image").src = targetUrl;
+      document.getElementById("pageInfo").innerText = `p${numString}`;
+      window.scrollTo(0, 0);
+
+      preloadNextImages();
+    }
+
+    // 이전 페이지 이동
+    function prevPage() {
+      if (!currentPrefix) return;
+      if (currentNum > 1) {
+        currentNum--;
+        updateImage();
+      }
+    }
+
+    // 다음 페이지 이동
+    function nextPage() {
+      if (!currentPrefix) return;
+      currentNum++;
+      updateImage();
+    }
+
+    function preloadNextImages() {
+      preloadCache.length = 0;
+
+      for (let i = 1; i <= 2; i++) {
+        const nextNum = currentNum + i;
+        const nextStr = String(nextNum).padStart(padLength, "0");
+        const nextImg = new Image();
+        nextImg.src = `${currentPrefix}${nextStr}${currentExt}`;
+        preloadCache.push(nextImg);
+      }
+
+      if (currentNum > 1) {
+        const prevNum = currentNum - 1;
+        const prevStr = String(prevNum).padStart(padLength, "0");
+        const prevImg = new Image();
+        prevImg.src = `${currentPrefix}${prevStr}${currentExt}`;
+        preloadCache.push(prevImg);
+      }
+    }
+
+    // 이미지 영역 터치 시 처리
+    function handleTouch(event) {
+      if (!currentPrefix) return;
+
+      const screenWidth = window.innerWidth;
+      const clickX = event.clientX;
+
+      if (clickX > screenWidth / 2) {
+        nextPage();
+      } else {
+        prevPage();
+      }
+    }
+  </script>
+</body>
+</html>
