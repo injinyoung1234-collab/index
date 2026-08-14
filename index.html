@@ -2,147 +2,141 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>연속 이미지 뷰어</title>
+  <title>만화 연속 뷰어</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: #121212; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+    body { background-color: #121212; color: #fff; font-family: sans-serif; text-align: center; }
     
-    .controls {
-      width: 100%; max-width: 600px; padding: 15px; display: flex; gap: 8px; background: #1e1e1e; flex-wrap: wrap;
+    /* 상단 컨트롤 바 */
+    #header { position: fixed; top: 0; left: 0; right: 0; background: rgba(0,0,0,0.9); padding: 10px; z-index: 100; display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }
+    input[type="text"] { flex: 1; min-width: 180px; padding: 8px; border-radius: 4px; border: 1px solid #444; background: #222; color: #fff; font-size: 13px; }
+    button { background: #007bff; color: white; border: none; padding: 8px 12px; border-radius: 4px; font-size: 13px; font-weight: bold; cursor: pointer; }
+    button.clip-btn { background: #28a745; }
+    
+    /* 이미지 컨테이너 */
+    #container { padding-top: 65px; max-width: 800px; margin: 0 auto; }
+    .comic-img { width: 100%; display: block; margin-bottom: 2px; min-height: 100px; background: #1a1a1a; }
+    #status { padding: 50px 20px; color: #aaa; font-size: 14px; line-height: 1.6; }
+
+    /* 📌 오른쪽 하단 플로팅 닫기 버튼 */
+    .floating-close-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background-color: #ff3b30;
+      color: #ffffff;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 30px;
+      font-size: 14px;
+      font-weight: bold;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+      cursor: pointer;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.2s;
     }
-    input { flex: 1; min-width: 200px; padding: 10px; border-radius: 4px; border: 1px solid #444; background: #2a2a2a; color: #fff; }
-    
-    .btn-group { display: flex; gap: 6px; }
-    button { padding: 10px 14px; border-radius: 4px; border: none; font-weight: bold; cursor: pointer; color: #fff; }
-    .btn-start { background: #007bff; }
-    .btn-nav { background: #444; }
-    button:active { opacity: 0.8; }
-    
-    .viewer-container {
-      position: relative; margin-top: 10px; max-width: 100%; cursor: pointer; user-select: none;
-    }
-    img { display: block; max-width: 100vw; height: auto; margin: 0 auto; }
-    
-    .page-info {
-      position: fixed; bottom: 20px; right: 20px; background: rgba(0,0,0,0.8); padding: 8px 15px; border-radius: 20px; font-size: 14px; pointer-events: none;
+    .floating-close-btn:active {
+      transform: scale(0.92);
+      background-color: #d62d22;
     }
   </style>
 </head>
 <body>
 
-  <div class="controls">
-    <input type="text" id="urlInput" placeholder="URL 입력 (예: https://site.com/p001.jpg)">
-    <div class="btn-group">
-      <button class="btn-start" onclick="loadImage()">시작</button>
-      <button class="btn-nav" onclick="prevPage()">이전</button>
-      <button class="btn-nav" onclick="nextPage()">다음</button>
-    </div>
+  <div id="header">
+    <input type="text" id="imgUrlInput" placeholder="이미지 주소를 입력하세요">
+    <button onclick="startWithInput()">시작</button>
+    <button class="clip-btn" onclick="pasteFromClipboard()">📋 클립보드 읽기</button>
   </div>
 
-  <div class="viewer-container" onclick="handleTouch(event)">
-    <img id="image" src="" alt="URL을 입력한 후 시작 버튼을 누르세요." />
-    <div class="page-info" id="pageInfo">p000</div>
+  <div id="container">
+    <div id="status">URL을 입력하거나 [📋 클립보드 읽기] 버튼을 누르세요.</div>
   </div>
+
+  <!-- 📌 오른쪽 하단 고정 버튼 -->
+  <button class="floating-close-btn" onclick="closeTabOrGoBack()">
+    ✕ 탭 닫기
+  </button>
 
   <script>
-    let currentPrefix = "";
-    let currentNum = 1;
-    let padLength = 3;
-    let currentExt = "";
+    // 페이지 로드 시 URL 파라미터(?img=...) 체크
+    window.onload = function() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const rawImgUrl = urlParams.get('img');
+      if (rawImgUrl) {
+        document.getElementById('imgUrlInput').value = rawImgUrl;
+        loadComic(rawImgUrl);
+      }
+    };
 
-    const preloadCache = [];
-
-    function parseUrl(url) {
-      const regex = /(.*\/p)(\d+)(\.[a-zA-Z0-9]+.*)?$/;
-      const match = url.match(regex);
-      
-      if (!match) return null;
-
-      return {
-        prefix: match[1],
-        numStr: match[2],
-        ext: match[3] || ".jpg"
-      };
+    function startWithInput() {
+      const url = document.getElementById('imgUrlInput').value.trim();
+      if (url) loadComic(url);
     }
 
-    function loadImage() {
-      const url = document.getElementById("urlInput").value.trim();
-      const parsed = parseUrl(url);
+    async function pasteFromClipboard() {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text && text.startsWith('http')) {
+          document.getElementById('imgUrlInput').value = text;
+          loadComic(text);
+        } else {
+          alert('클립보드에 올바른 인터넷 주소(http...)가 없습니다!');
+        }
+      } catch (err) {
+        alert('클립보드 접근 권한을 허용해 주세요.');
+      }
+    }
 
-      if (!parsed) {
-        alert("URL 형식에 '/p001.jpg' 형태의 파일명이 포함되어야 합니다.");
+    function loadComic(firstUrl) {
+      const container = document.getElementById('container');
+      container.innerHTML = ''; 
+
+      const lastSlashIdx = firstUrl.lastIndexOf('/');
+      const baseUrl = firstUrl.substring(0, lastSlashIdx + 1);
+      const fileName = firstUrl.substring(lastSlashIdx + 1);
+
+      const match = fileName.match(/^(.*?)(0*(\d+))(\.[a-zA-Z0-9]+)(\?.*)?$/);
+
+      if (!match) {
+        const img = document.createElement('img');
+        img.src = firstUrl;
+        img.className = 'comic-img';
+        container.appendChild(img);
         return;
       }
 
-      currentPrefix = parsed.prefix;
-      currentNum = parseInt(parsed.numStr, 10);
-      padLength = parsed.numStr.length;
-      currentExt = parsed.ext;
+      const prefix = match[1];
+      const numStr = match[2];
+      const startNum = parseInt(match[3], 10);
+      const ext = match[4];
+      const padding = numStr.length;
 
-      updateImage();
-    }
+      for (let i = 0; i < 60; i++) {
+        const currentNum = startNum + i;
+        const paddedNum = String(currentNum).padStart(padding, '0');
+        const currentImgUrl = baseUrl + prefix + paddedNum + ext;
 
-    function updateImage() {
-      const numString = String(currentNum).padStart(padLength, "0");
-      const targetUrl = `${currentPrefix}${numString}${currentExt}`;
-
-      document.getElementById("image").src = targetUrl;
-      document.getElementById("pageInfo").innerText = `p${numString}`;
-      window.scrollTo(0, 0);
-
-      preloadNextImages();
-    }
-
-    // 이전 페이지 이동
-    function prevPage() {
-      if (!currentPrefix) return;
-      if (currentNum > 1) {
-        currentNum--;
-        updateImage();
+        const img = document.createElement('img');
+        img.className = 'comic-img';
+        img.onerror = function() { this.style.display = 'none'; };
+        img.src = currentImgUrl;
+        container.appendChild(img);
       }
     }
 
-    // 다음 페이지 이동
-    function nextPage() {
-      if (!currentPrefix) return;
-      currentNum++;
-      updateImage();
-    }
-
-    function preloadNextImages() {
-      preloadCache.length = 0;
-
-      for (let i = 1; i <= 2; i++) {
-        const nextNum = currentNum + i;
-        const nextStr = String(nextNum).padStart(padLength, "0");
-        const nextImg = new Image();
-        nextImg.src = `${currentPrefix}${nextStr}${currentExt}`;
-        preloadCache.push(nextImg);
-      }
-
-      if (currentNum > 1) {
-        const prevNum = currentNum - 1;
-        const prevStr = String(prevNum).padStart(padLength, "0");
-        const prevImg = new Image();
-        prevImg.src = `${currentPrefix}${prevStr}${currentExt}`;
-        preloadCache.push(prevImg);
-      }
-    }
-
-    // 이미지 영역 터치 시 처리
-    function handleTouch(event) {
-      if (!currentPrefix) return;
-
-      const screenWidth = window.innerWidth;
-      const clickX = event.clientX;
-
-      if (clickX > screenWidth / 2) {
-        nextPage();
-      } else {
-        prevPage();
-      }
+    // 📌 탭 닫기 / 이전 사이트 복귀 기능
+    function closeTabOrGoBack() {
+      window.close(); // 현재 탭 닫기 시도
+      
+      // 모바일 브라우저 보안 정책으로 window.close()가 막힐 경우 이전 사이트로 뒤로가기
+      setTimeout(function() {
+        history.back();
+      }, 100);
     }
   </script>
 </body>
