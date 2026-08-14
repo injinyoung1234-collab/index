@@ -3,25 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <!-- 이미지 차단 우회 태그 -->
   <meta name="referrer" content="no-referrer">
   <title>터치 페이징 만화 뷰어</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { background-color: #121212; color: #fff; font-family: sans-serif; text-align: center; user-select: none; }
     
-    /* 상단 컨트롤 바 */
     #header { position: fixed; top: 0; left: 0; right: 0; background: rgba(0,0,0,0.9); padding: 8px 10px; z-index: 100; display: flex; gap: 6px; justify-content: center; align-items: center; }
     input[type="text"] { flex: 1; max-width: 300px; padding: 8px; border-radius: 4px; border: 1px solid #444; background: #222; color: #fff; font-size: 13px; }
     button { background: #333; color: white; border: 1px solid #555; padding: 8px 12px; border-radius: 4px; font-size: 13px; font-weight: bold; cursor: pointer; }
     button.primary { background: #007bff; border: none; }
     
-    /* 이미지 감상 영역 */
     #viewer { padding-top: 55px; min-height: 80vh; display: flex; justify-content: center; align-items: center; position: relative; }
     #comicImg { max-width: 100%; height: auto; display: block; margin: 0 auto; cursor: pointer; }
     #status { padding: 50px 20px; color: #aaa; font-size: 14px; }
 
-    /* 페이지 표시 태그 (좌측 하단) */
     #pageIndicator {
       position: fixed;
       bottom: 20px;
@@ -129,7 +125,6 @@
       updatePage();
     }
 
-    // 터치 조작 (오른쪽 70%: 다음 / 왼쪽 30%: 이전)
     document.getElementById('comicImg').addEventListener('click', function(e) {
       const rect = this.getBoundingClientRect();
       const clickX = e.clientX - rect.left;
@@ -140,73 +135,6 @@
         nextPage();
       }
     });
-  </script>
-</body>
-</html>
-        document.getElementById('status').style.display = 'none';
-        const img = document.getElementById('comicImg');
-        img.src = firstUrl;
-        img.style.display = 'block';
-        return;
-      }
-
-      prefix = match[1];
-      const numStr = match[2];
-      currentNum = parseInt(match[3], 10);
-      ext = match[4];
-      padding = numStr.length;
-      isLoaded = true;
-
-      updatePage();
-    }
-
-    function updatePage() {
-      if (!isLoaded) return;
-      const paddedNum = String(currentNum).padStart(padding, '0');
-      const currentImgUrl = baseUrl + prefix + paddedNum + ext;
-
-      const img = document.getElementById('comicImg');
-      const status = document.getElementById('status');
-      const pageIndicator = document.getElementById('pageIndicator');
-
-      status.style.display = 'none';
-      img.style.display = 'block';
-      img.src = currentImgUrl;
-
-      pageIndicator.innerText = prefix + paddedNum;
-      pageIndicator.style.display = 'block';
-
-      window.scrollTo(0, 0);
-    }
-
-    function prevPage() {
-      if (currentNum > 1) {
-        currentNum--;
-        updatePage();
-      }
-    }
-
-    function nextPage() {
-      currentNum++;
-      updatePage();
-    }
-
-    // 터치 조작 (오른쪽 70%: 다음 페이지 / 왼쪽 30%: 이전 페이지)
-    document.getElementById('comicImg').addEventListener('click', function(e) {
-      const rect = this.getBoundingClientRect();
-      const clickX = e.clientX - rect.left;
-      
-      if (clickX < rect.width * 0.3) {
-        prevPage();
-      } else {
-        nextPage();
-      }
-    });
-
-    // 📌 뒤로가기 2번 연속 실행 함수
-    function goBackTwoPages() {
-      history.go(-2);
-    }
   </script>
 </body>
 </html>
