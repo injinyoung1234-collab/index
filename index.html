@@ -111,6 +111,12 @@
       pageIndicator.style.display = 'block';
 
       window.scrollTo(0, 0);
+
+      // --- 다음 페이지 미리 로딩 (프리로딩) ---
+      const nextNum = String(currentNum + 1).padStart(padding, '0');
+      const nextImgUrl = baseUrl + prefix + nextNum + ext;
+      const preloader = new Image();
+      preloader.src = nextImgUrl;
     }
 
     function prevPage() {
@@ -129,6 +135,7 @@
       const rect = this.getBoundingClientRect();
       const clickX = e.clientX - rect.left;
       
+      // 화면 왼쪽 30% 영역을 클릭하면 이전 페이지, 그 외는 다음 페이지
       if (clickX < rect.width * 0.3) {
         prevPage();
       } else {
