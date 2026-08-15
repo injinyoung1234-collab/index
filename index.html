@@ -14,8 +14,8 @@
     button { background: #333; color: white; border: 1px solid #555; padding: 8px 12px; border-radius: 4px; font-size: 13px; font-weight: bold; cursor: pointer; }
     button.primary { background: #007bff; border: none; }
     
-    #viewer { padding-top: 55px; min-height: 80vh; display: flex; justify-content: center; align-items: center; position: relative; }
-    #comicImg { max-width: 100%; height: auto; display: block; margin: 0 auto; cursor: pointer; }
+    #viewer { padding-top: 55px; min-height: 80vh; display: flex; justify-content: center; align-items: center; position: relative; cursor: pointer; }
+    #comicImg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
     #status { padding: 50px 20px; color: #aaa; font-size: 14px; }
 
     #pageIndicator {
@@ -131,11 +131,13 @@
       updatePage();
     }
 
-    document.getElementById('comicImg').addEventListener('click', function(e) {
+    // --- 이벤트 리스너를 comicImg가 아닌 #viewer 전체로 변경 ---
+    document.getElementById('viewer').addEventListener('click', function(e) {
+      // #status나 이미지 컨테이너 영역 클릭 시 동작
       const rect = this.getBoundingClientRect();
       const clickX = e.clientX - rect.left;
       
-      // 화면 왼쪽 30% 영역을 클릭하면 이전 페이지, 그 외는 다음 페이지
+      // 화면 전체 가로 영역의 30% 기준
       if (clickX < rect.width * 0.3) {
         prevPage();
       } else {
@@ -145,3 +147,4 @@
   </script>
 </body>
 </html>
+
