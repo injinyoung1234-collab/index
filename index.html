@@ -7,14 +7,16 @@
   <title>터치 페이징 만화 뷰어</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background-color: #121212; color: #fff; font-family: sans-serif; text-align: center; user-select: none; }
+    /* body에 padding-top을 주어 헤더만큼 아래로 밀어냅니다 */
+    body { background-color: #121212; color: #fff; font-family: sans-serif; text-align: center; user-select: none; padding-top: 65px; }
     
-    #header { position: fixed; top: 0; left: 0; right: 0; background: rgba(0,0,0,0.9); padding: 8px 10px; z-index: 100; display: flex; gap: 6px; justify-content: center; align-items: center; }
+    #header { position: fixed; top: 0; left: 0; right: 0; background: rgba(0,0,0,0.9); padding: 8px 10px; z-index: 100; display: flex; gap: 6px; justify-content: center; align-items: center; height: 65px; }
     input[type="text"] { flex: 1; max-width: 300px; padding: 8px; border-radius: 4px; border: 1px solid #444; background: #222; color: #fff; font-size: 13px; }
     button { background: #333; color: white; border: 1px solid #555; padding: 8px 12px; border-radius: 4px; font-size: 13px; font-weight: bold; cursor: pointer; }
     button.primary { background: #007bff; border: none; }
     
-    #viewer { padding-top: 55px; min-height: 80vh; display: flex; justify-content: center; align-items: center; position: relative; cursor: pointer; }
+    /* viewer에서 padding-top을 제거하여 클릭 영역을 본체만으로 제한 */
+    #viewer { min-height: 80vh; display: flex; justify-content: center; align-items: center; position: relative; cursor: pointer; }
     #comicImg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
     #status { padding: 50px 20px; color: #aaa; font-size: 14px; }
 
@@ -112,7 +114,7 @@
 
       window.scrollTo(0, 0);
 
-      // --- 다음 페이지 미리 로딩 (프리로딩) ---
+      // --- 다음 페이지 미리 로딩 ---
       const nextNum = String(currentNum + 1).padStart(padding, '0');
       const nextImgUrl = baseUrl + prefix + nextNum + ext;
       const preloader = new Image();
@@ -131,13 +133,12 @@
       updatePage();
     }
 
-    // --- 이벤트 리스너를 comicImg가 아닌 #viewer 전체로 변경 ---
+    // viewer 클릭 이벤트
     document.getElementById('viewer').addEventListener('click', function(e) {
-      // #status나 이미지 컨테이너 영역 클릭 시 동작
       const rect = this.getBoundingClientRect();
       const clickX = e.clientX - rect.left;
       
-      // 화면 전체 가로 영역의 30% 기준
+      // 전체 가로 영역의 30%를 기준으로 이전/다음 분기
       if (clickX < rect.width * 0.3) {
         prevPage();
       } else {
@@ -147,4 +148,3 @@
   </script>
 </body>
 </html>
-
